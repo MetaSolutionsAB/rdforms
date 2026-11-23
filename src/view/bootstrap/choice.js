@@ -70,7 +70,36 @@ editors
     );
     context.choices = undefined; // Reset choices so no bleeding over when reusing context between fields.
 
-    const disabledAttr = getNamedGraphId(binding, context) ? 'disabled' : '';
+    const readOnly = !!getNamedGraphId(binding, context);
+    const disabledAttr = readOnly ? 'disabled' : '';
+    // Buttons for the actions an application put on the current choice, see
+    // the chooserRegistry documentation in renderingContext.
+    const $actions = jquery('<span class="rdformsChoiceActions">');
+    const showActions = (choice) => {
+      $actions.empty();
+      (choice?.actions ?? []).forEach((action) => {
+        const $button = jquery(
+          '<button type="button" class="btn btn-default browseChoices rdformsChoiceAction">'
+        )
+          .attr({ 'aria-label': action.label, title: action.label })
+          .prop('disabled', readOnly && !action.enabledWhenReadOnly)
+          .click(() => action.onClick(binding, fieldDiv))
+          .appendTo($actions);
+        if (typeof action.icon === 'string') {
+          $button.text(action.icon);
+        } else if (action.icon instanceof Node) {
+          // Cloned since the same action may be rendered in several fields
+          $button.append(action.icon.cloneNode(true));
+        }
+      });
+    };
+    // Every way the select gets or loses a value ends in one of these events.
+    // A new value fires change before the binding is updated, so the
+    // select2:select that follows redraws with the right choice.
+    jquery(fieldDiv).on('select2:select change', 'select', (event) => {
+      showActions(jquery(event.target).val() ? binding.getChoice() : null);
+    });
+
     const renderSelect = () => {
       renderingContext.renderSelect(fieldDiv, binding, context);
       // remember the function since the context object is reused and may
@@ -99,11 +128,14 @@ editors
           $search
         );
       }
+      $actions.insertAfter($search);
 
       const setChoice = (choice) => {
         if (choice) {
           binding.setChoice(choice);
           if (choice.load != null) {
+            // The previous value's actions would act on the new binding value
+            showActions(null);
             choice.load(() => {
               setValue(choice);
             });
@@ -122,7 +154,7 @@ editors
         $search.addClass('disabled');
       }
       if (system.hasDnDSupport(binding)) {
-        system.addDnD(binding, cNode, setChoice);
+        system.addDnD(binding, fieldDiv, setChoice);
       }
     };
 
@@ -142,6 +174,13 @@ editors
         c.load(() => {
           // If the value can be upgraded into its own entity.
           if (c.upgrade) {
+            $actions.insertAfter($uri);
+            showActions(c);
+            // There is no select to clear yet, renderSelect replaces this
+            context.clear = () => {
+              $uri.find('input').val('');
+              showActions(null);
+            };
             const $button = jquery(
               `<button ${disabledAttr} class="btn btn-default` +
                 ' browseChoices" type="button">'
@@ -156,7 +195,7 @@ editors
                   binding.setChoice(updatedChoice);
                 });
               })
-              .insertAfter($uri);
+              .insertAfter($actions);
             jquery('<span class="fas fa-magic" aria-hidden="true">').appendTo(
               $button
             );

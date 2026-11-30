@@ -3,6 +3,16 @@
 All notable changes to the RDForms project will be documented in this file. This project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.20.0](https://bitbucket.org/metasolutions/rdforms/branches/compare/10.20.0%0D10.19.0) - 2026-11-30
+
+### New Feature
+
+- [RDFORMS-224](https://metasolutions.atlassian.net/browse/RDFORMS-224) Lookup editors render application-supplied actions from the choice object as buttons next to the value, in the React and Bootstrap flavors
+
+### Bug
+
+- [RDFORMS-136](https://metasolutions.atlassian.net/browse/RDFORMS-136) The clear button clears its own field instead of another one after a value is added in a group with several fields
+
 ## [10.19.0](https://bitbucket.org/metasolutions/rdforms/branches/compare/10.19.0%0D10.18.0) - 2026-10-13
 
 The build-only packages `circular-dependency-plugin` and `terser-webpack-plugin` are no longer runtime dependencies,
